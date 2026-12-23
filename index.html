@@ -341,7 +341,11 @@ function orderLineKey(order){return String(order['ORDER SKU']||order['Backorder 
 function orderMatchesReceipt(order,receipt){
  const receiptKey=normalizeKey(receipt['Order SKU']);
  if(!receiptKey)return false;
- return [order['ORDER SKU'],order['Backorder SKU']].some(k=>normalizeKey(k)===receiptKey);
+ // Prefer the immutable PO-line identifier. Older imported workbooks sometimes linked receipts by SKU + order name.
+ const exact=[order['ORDER SKU'],order['Backorder SKU']].some(k=>normalizeKey(k)===receiptKey);
+ if(exact)return true;
+ return normalizeKey(receipt.Order)===normalizeKey(order.Order)
+   && normalizeKey(receiptKey)===normalizeKey(order['SKU (dropdown)']);
 }
 function receiptsForOrder(order){return rows('Receiving').filter(r=>orderMatchesReceipt(order,r))}
 function receivedAgainstOrder(order){
