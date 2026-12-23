@@ -130,7 +130,7 @@ function calculatedRow(s,r){
  let v={...r};
  if(s==='Orders'){
   const received=receivedAgainstOrder(r),backorder=Math.max(0,num(r['Order QTY'])-received-num(r['Cancelled QTY']));
-  const receipts=rows('Receiving').filter(x=>x['Order SKU']===(r['ORDER SKU']||r['Backorder SKU']));
+  const receipts=receiptsForOrder(r);
   v['Received QTY']=received;v['Backorder QTY']=backorder;v['Total Order Amount']=num(r['Order QTY'])*num(r['Unit Price']);
   v['Total Received Amount']=receipts.reduce((a,x)=>a+num(x.Received)*num(x['Final Price']||x.Price||r['Unit Price']),0);
   v['Backorder Amount']=backorder*num(r['Unit Price']);
@@ -159,7 +159,7 @@ function metric(label,value,note=''){return `<div class="card metric"><label>${l
 function dashboard(){let orders=activeRows('Orders'),cont=activeRows('Containers'),recv=activeRows('Receiving'),loads=activeRows('Loading'),payments=activeRows('Payments');let totalOrder=sum('Orders','Order QTY'),totalReceived=sum('Receiving','Received'),inStock=recv.reduce((a,r)=>a+Math.max(0,num(calculatedRow('Receiving',r).Stock)),0),outstanding=orders.reduce((a,r)=>a+availableBackorderQty(r),0);let enroute=cont.filter(r=>String(r.Location).toLowerCase().includes('enroute')).length,custom=cont.filter(r=>String(r.Location).toLowerCase().includes('custom')).length,arrived=cont.filter(r=>String(r.Location).toLowerCase().includes('kokand')).length;let suppliers=unique('Settings','Supplier Name').filter(Boolean).length;return `<div class="cards">${metric('Purchase order lines',orders.length.toLocaleString(),'Historical + new orders')}${metric('Ordered quantity',money(totalOrder),'Tyres / units')}${metric('Received quantity',money(totalReceived),'From receiving records')}${metric('Open order quantity',money(outstanding),'Calculated outstanding')}${metric('China warehouse stock',money(inStock),'From receiving lots')}${metric('Shipments en route',enroute,'Container location')}${metric('In customs',custom,'Container location')}${metric('Arrived in Kokand',arrived,'Container location')}</div><div class="two"><div class="panel"><h2>Shipment status</h2>${[['En route',enroute],['In customs',custom],['In Kokand',arrived]].map(([l,n])=>`<p>${l}<b style="float:right">${n}</b></p><div class="bar"><span style="width:${Math.min(100,n/Math.max(1,cont.length)*100)}%"></span></div>`).join('')}</div><div class="panel"><h2>Quick actions</h2><div class="toolbar"><button onclick="openForm('Orders')">＋ New purchase order</button><button onclick="openForm('Receiving')">＋ Record receiving</button><button onclick="openForm('Loading')">＋ Record loading</button><button onclick="openForm('Payments')">＋ Record payment</button></div><p class="muted">New records are linked by order SKU, PI, supplier and container. Inventory and balances are recalculated from the underlying transactions.</p></div></div><div class="panel" style="margin-top:14px"><h2>Recent purchase orders</h2>${table('Orders',orders.slice(-12).reverse())}</div>`}
 function table(s,arr){let cols=data[s]?.columns||[];if(!arr.length)return '<div class="empty">No records found.</div>';return `<div class="tablewrap"><table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}<th>Action</th></tr></thead><tbody>${arr.map(r=>{let original=r.__source||r,view=calculatedRow(s,original);return `<tr>${cols.map(c=>{let v=view[c]??'';let show=String(v);if(c.toLowerCase().includes('status')||c.toLowerCase().includes('location'))return `<td><span class="pill ${statusClass(v)}">${esc(show)}</span></td>`;return `<td title="${esc(show)}">${esc(show.length>65?show.slice(0,62)+'…':show)}</td>`}).join('')}<td><button class="secondary" onclick="editRecord('${s}',${rows(s).indexOf(original)})">Edit</button></td></tr>`}).join('')}</tbody></table></div>`}
 function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function render(){document.querySelectorAll('#nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('#pageTitle').textContent=page==='NewOrder'?'Create purchase order':page==='Containers'?'Containers & tracking':page==='SKU_DB'?'SKU database':page==='Not in Invoice'?'Invoice discrepancies':page;$('#pageSub').textContent=({Orders:'Create and track supplier purchase orders.',Receiving:'Record partial or full goods receipts into China warehouse.',Loading:'Allocate received stock to a truck or container.',Containers:'Track transport, customs, arrival and logistics costs.',Payments:'Record payments and supplier credits.',Balance:'Review supplier debt and overpayment positions.',SKU_DB:'Master product catalogue and calculated movement.'})[page]||'Workbook data and operational records';let c=$('#content');if(page==='Dashboard'){c.innerHTML=dashboard();return}if(page==='NewOrder'){renderNewOrderPage();return}if(page==='Backorder'){renderBackorderPage();return}if(page==='Balance'){let keys=new Set();for(let r of activeRows('Receiving'))if(r.Supplier)keys.add(r.Supplier+'||'+String(r.Currency||'Unspecified').trim());for(let r of activeRows('Payments'))if(r.Suppliers)keys.add(r.Suppliers+'||'+String(r.Currency||'Unspecified').trim());let accounts=[...keys].sort();let htmlRows=accounts.map(key=>{let [n,cur]=key.split('||');let received=activeRows('Receiving').filter(r=>r.Supplier===n&&String(r.Currency||'Unspecified').trim()===cur).reduce((a,r)=>a+num(calculatedRow('Receiving',r)['Total Amount']),0);let paid=activeRows('Payments').filter(r=>r.Suppliers===n&&String(r.Currency||'Unspecified').trim()===cur).reduce((a,r)=>a+num(r.Amount),0);let balance=received-paid;return `<tr><td>${esc(n)}</td><td>${esc(cur)}</td><td>${money(received)}</td><td>${money(paid)}</td><td><span class="pill ${balance>0?'amber':balance<0?'red':'green'}">${money(balance)}</span></td><td>${balance>0?'Payable':balance<0?'Supplier credit':'Settled'}</td></tr>`}).join('');c.innerHTML=`<div class="panel"><h2>Supplier balances by currency</h2><div class="notice">USD and RMB accounts are kept separate. Do not add balances across currencies; record each payment in the currency actually paid. This is an operational control view, not a statutory accounting ledger.</div><div class="tablewrap"><table><thead><tr><th>Supplier</th><th>Currency</th><th>Received value</th><th>Payments / credits</th><th>Net balance</th><th>Position</th></tr></thead><tbody>${htmlRows}</tbody></table></div></div>`;return}let arr=activeRows(page);if(['Receiving','Loading','Containers'].includes(page))arr=sortNewestFirst(page,arr);if(searchTerm){let q=searchTerm.toLowerCase();arr=arr.filter(r=>Object.values(r).some(v=>String(v??'').toLowerCase().includes(q)))}let total=arr.length;let start=0;let slice=arr;let actions=['Orders','Receiving','Loading','Containers','Payments','SKU_DB'].includes(page);c.innerHTML=`<div class="panel"><div class="toolbar"><input id="search" placeholder="Search ${page}…" value="${esc(searchTerm)}"><span class="muted">${total.toLocaleString()} records</span>${actions?`<button onclick="openForm('${page}')">＋ Add ${page==='SKU_DB'?'product':page==='Orders'?'purchase order':page==='Receiving'?'receipt':page==='Loading'?'loading line':page==='Containers'?'container':'payment'}</button>`:''}<button class="secondary" onclick="downloadSheet('${page}')">Export CSV</button></div>${table(page,slice)}<div class="footer">Showing all ${total.toLocaleString()} records. Scroll the page to view older rows.</div></div>`;
+function render(){ensureCalculatedColumns('Orders',['Received QTY','Backorder QTY','Total Order Amount','Total Received Amount','Backorder Amount']);document.querySelectorAll('#nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('#pageTitle').textContent=page==='NewOrder'?'Create purchase order':page==='Containers'?'Containers & tracking':page==='SKU_DB'?'SKU database':page==='Not in Invoice'?'Invoice discrepancies':page;$('#pageSub').textContent=({Orders:'Create and track supplier purchase orders.',Receiving:'Record partial or full goods receipts into China warehouse.',Loading:'Allocate received stock to a truck or container.',Containers:'Track transport, customs, arrival and logistics costs.',Payments:'Record payments and supplier credits.',Balance:'Review supplier debt and overpayment positions.',SKU_DB:'Master product catalogue and calculated movement.'})[page]||'Workbook data and operational records';let c=$('#content');if(page==='Dashboard'){c.innerHTML=dashboard();return}if(page==='NewOrder'){renderNewOrderPage();return}if(page==='Backorder'){renderBackorderPage();return}if(page==='Balance'){let keys=new Set();for(let r of activeRows('Receiving'))if(r.Supplier)keys.add(r.Supplier+'||'+String(r.Currency||'Unspecified').trim());for(let r of activeRows('Payments'))if(r.Suppliers)keys.add(r.Suppliers+'||'+String(r.Currency||'Unspecified').trim());let accounts=[...keys].sort();let htmlRows=accounts.map(key=>{let [n,cur]=key.split('||');let received=activeRows('Receiving').filter(r=>r.Supplier===n&&String(r.Currency||'Unspecified').trim()===cur).reduce((a,r)=>a+num(calculatedRow('Receiving',r)['Total Amount']),0);let paid=activeRows('Payments').filter(r=>r.Suppliers===n&&String(r.Currency||'Unspecified').trim()===cur).reduce((a,r)=>a+num(r.Amount),0);let balance=received-paid;return `<tr><td>${esc(n)}</td><td>${esc(cur)}</td><td>${money(received)}</td><td>${money(paid)}</td><td><span class="pill ${balance>0?'amber':balance<0?'red':'green'}">${money(balance)}</span></td><td>${balance>0?'Payable':balance<0?'Supplier credit':'Settled'}</td></tr>`}).join('');c.innerHTML=`<div class="panel"><h2>Supplier balances by currency</h2><div class="notice">USD and RMB accounts are kept separate. Do not add balances across currencies; record each payment in the currency actually paid. This is an operational control view, not a statutory accounting ledger.</div><div class="tablewrap"><table><thead><tr><th>Supplier</th><th>Currency</th><th>Received value</th><th>Payments / credits</th><th>Net balance</th><th>Position</th></tr></thead><tbody>${htmlRows}</tbody></table></div></div>`;return}let arr=activeRows(page);if(['Receiving','Loading','Containers'].includes(page))arr=sortNewestFirst(page,arr);if(searchTerm){let q=searchTerm.toLowerCase();arr=arr.filter(r=>Object.values(r).some(v=>String(v??'').toLowerCase().includes(q)))}let total=arr.length;let start=0;let slice=arr;let actions=['Orders','Receiving','Loading','Containers','Payments','SKU_DB'].includes(page);c.innerHTML=`<div class="panel"><div class="toolbar"><input id="search" placeholder="Search ${page}…" value="${esc(searchTerm)}"><span class="muted">${total.toLocaleString()} records</span>${actions?`<button onclick="openForm('${page}')">＋ Add ${page==='SKU_DB'?'product':page==='Orders'?'purchase order':page==='Receiving'?'receipt':page==='Loading'?'loading line':page==='Containers'?'container':'payment'}</button>`:''}<button class="secondary" onclick="downloadSheet('${page}')">Export CSV</button></div>${table(page,slice)}<div class="footer">Showing all ${total.toLocaleString()} records. Scroll the page to view older rows.</div></div>`;
 $('#search').addEventListener('input',e=>{searchTerm=e.target.value;pageNum=0;let pos=e.target.selectionStart;render();$('#search').focus();$('#search').setSelectionRange(pos,pos)})}
 function field(name,options=[]){let type=/date/i.test(name)?'date':/qty|amount|price|rate|fee|weight|cbm|pcs|number|stock|received|loaded/i.test(name)?'number':'text';let valOpts=options.filter(Boolean);return `<label>${esc(name)}${valOpts.length?`<select name="${esc(name)}"><option value="">Select…</option>${valOpts.map(v=>`<option>${esc(v)}</option>`).join('')}</select>`:`<input name="${esc(name)}" type="${type}" ${type==='number'?'step="any"':''}>`}</label>`}
 const fields={
@@ -170,8 +170,12 @@ Containers:['Container','Container Number','Total QTY','Currency','Loaded','Depa
 Payments:['Suppliers','Amount','Currency','Date','Comment','Rate'],
 SKU_DB:['Brand','Pattern / Model','Size','Goods Type','Load / Speed Index','Default Supplier','Weight','CBM','Reference Price (optional - only until a PO price exists)','Min Stock Level (China WH)']
 };
-function optsFor(s,k){if(k==='Supplier'||k==='Suppliers'||k==='Default Supplier')return unique('Settings','Supplier Name');if(k==='Order'&&s!=='Orders')return unique('Orders','Order');if(k==='SKU (dropdown)')return unique('SKU_DB','SKU Code (auto: Brand Size Pattern)');if(s==='Loading'&&k==='SKU')return rows('Receiving').filter(l=>availableLotQty(l)>0).map(l=>l['PI SKU']).filter(Boolean);if(k==='Order SKU'&&s==='Receiving')return rows('Orders').filter(o=>availableBackorderQty(o)>0).map(o=>o['Backorder SKU']||o['ORDER SKU']).filter(Boolean);if(k==='Order SKU')return unique('Orders','ORDER SKU');if(k==='PI')return unique('Receiving','PI');if(k==='Currency'||k==='Currency_2')return unique('Settings','Currencies').concat(['USD','RMB']).filter((v,i,a)=>a.indexOf(v)===i);if(k==='Goods Type'||k==='Product Type'||k==='Type')return unique('Settings','Goods Types');if(k==='Location'||k==='In Custom'||k==='In Kokand')return unique('Settings','Shipment Status (automatic)').concat(['Enroute','In Custom','In Kokand']);if(k==='Logistic Company')return unique('Settings','Logistic Companies');if(k==='Container'||k==='Truck/Container Number'||k==='Container Number')return unique('Containers','Container').concat(unique('Containers','Container Number'));return []}
-function openForm(s,index=null){let fs=fields[s];if(!fs)return;if(s==='Orders'&&index===null){pending={s,index:null,composer:true};page='NewOrder';searchTerm='';pageNum=0;render();return}pending={s,index};let existing=index===null?{}:rows(s)[index];$('#modalTitle').textContent=(index===null?'Add ':'Edit ')+s+' record';$('#modalBody').innerHTML=`<div class="notice">The record will be saved and reflected in related modules. Order names are editable text; use an existing name or type a new one.</div><div class="formgrid">${fs.map(k=>{let o=optsFor(s,k),label=(s==='Receiving'&&k==='Order SKU')?'Available backorder size / PO':k;return `<label>${esc(label)}${o.length?`<select name="${esc(k)}"><option value="">Select…</option>${o.map(v=>`<option ${String(existing[k]??'')===String(v)?'selected':''}>${esc(v)}</option>`).join('')}</select>`:`<input name="${esc(k)}" type="${/date/i.test(k)?'date':/qty|amount|price|rate|fee|weight|cbm|stock/i.test(k)?'number':'text'}" step="any" value="${esc(existing[k]??'')}">`}</label>`}).join('')}</div>`;$('#modal').classList.add('show')}
+function optsFor(s,k){if(k==='Supplier'||k==='Suppliers'||k==='Default Supplier')return unique('Settings','Supplier Name');if(k==='Order'&&s!=='Orders')return unique('Orders','Order');if(k==='SKU (dropdown)')return unique('SKU_DB','SKU Code (auto: Brand Size Pattern)');if(s==='Loading'&&k==='SKU')return rows('Receiving').filter(l=>availableLotQty(l)>0).map(l=>l['PI SKU']).filter(Boolean);if(k==='Order SKU'&&s==='Receiving')return rows('Orders').filter(o=>availableBackorderQty(o)>0).map(o=>orderLineKey(o)).filter(Boolean);if(k==='Order SKU')return unique('Orders','ORDER SKU');if(k==='Currency'||k==='Currency_2')return unique('Settings','Currencies').concat(['USD','RMB']).filter((v,i,a)=>a.indexOf(v)===i);if(k==='Goods Type'||k==='Product Type'||k==='Type')return unique('Settings','Goods Types');if(k==='Location'||k==='In Custom'||k==='In Kokand')return unique('Settings','Shipment Status (automatic)').concat(['Enroute','In Custom','In Kokand']);if(k==='Logistic Company')return unique('Settings','Logistic Companies');if(k==='Container'||k==='Truck/Container Number'||k==='Container Number')return unique('Containers','Container').concat(unique('Containers','Container Number'));return []}
+function openForm(s,index=null){let fs=fields[s];if(!fs)return;if(s==='Orders'&&index===null){pending={s,index:null,composer:true};page='NewOrder';searchTerm='';pageNum=0;render();return}pending={s,index};let existing=index===null?{}:rows(s)[index];$('#modalTitle').textContent=(index===null?'Add ':'Edit ')+s+' record';$('#modalBody').innerHTML=`<div class="notice">The record will be saved and reflected in related modules. Order names are editable text; use an existing name or type a new one.</div><div class="formgrid">${fs.map(k=>{let o=optsFor(s,k),label=(s==='Receiving'&&k==='Order SKU')?'Available backorder size / PO':k;return `<label>${esc(label)}${o.length?`<select name="${esc(k)}"><option value="">Select…</option>${o.map(v=>`<option ${String(existing[k]??'')===String(v)?'selected':''}>${esc(v)}</option>`).join('')}</select>`:`<input name="${esc(k)}" type="${/date/i.test(k)?'date':/qty|amount|price|rate|fee|weight|cbm|stock/i.test(k)?'number':'text'}" step="any" value="${esc(existing[k]??'')}">`}</label>`}).join('')}</div>`;if(s==='Receiving'){
+  const skuSelect=$('#modalBody').querySelector('[name="Order SKU"]');
+  if(skuSelect)skuSelect.addEventListener('change',()=>autofillReceiptFromOrder(skuSelect.value));
+ }
+ $('#modal').classList.add('show')}
 
 function renderNewOrderPage(){
  let suppliers=unique('Settings','Supplier Name').filter(Boolean),currencies=unique('Settings','Currencies').filter(Boolean);
@@ -273,19 +277,40 @@ function editRecord(s,i){openForm(s,i)}
 async function saveRecord(){
  let {s,index}=pending||{};
  if(s==='Orders'&&index===null&&pending.composer){saveOrderComposer().catch(e=>alert('Order save failed: '+e.message));return}
- let obj={};$('#modalBody').querySelectorAll('[name]').forEach(el=>{if(el.value!=='')obj[el.name]=el.type==='number'?Number(el.value):el.value});
- let a=rows(s),relatedOrder=null,relatedOrderIndex=-1;
- if(s==='Receiving'&&obj['Order SKU']){
-  relatedOrderIndex=aIndex('Orders',r=>(r['ORDER SKU']===obj['Order SKU']||r['Backorder SKU']===obj['Order SKU']));
+ let obj={};
+ $('#modalBody').querySelectorAll('[name]').forEach(el=>{if(el.value!=='')obj[el.name]=el.type==='number'?Number(el.value):el.value});
+ const a=rows(s),oldRow=index===null?null:a[index];
+ let relatedOrder=null,relatedOrderIndex=-1;
+ if(s==='Receiving'){
+  if(!obj['Order SKU']){alert('Choose an available backorder SKU before saving a receipt.');return}
+  relatedOrderIndex=aIndex('Orders',r=>normalizeKey(orderLineKey(r))===normalizeKey(obj['Order SKU']));
   relatedOrder=relatedOrderIndex>=0?rows('Orders')[relatedOrderIndex]:null;
   if(!relatedOrder){alert('The selected backorder could not be matched to a purchase order.');return}
-  const remaining=availableBackorderQty(relatedOrder);
-  if(!(num(obj.Received)>0)||num(obj.Received)>remaining){alert('Receipt quantity must be greater than zero and cannot exceed the remaining backorder ('+remaining+' PCS).');return}
-  obj.Order=relatedOrder.Order;obj['Product Type']=relatedOrder['Goods Type'];obj.Supplier=relatedOrder.Supplier;obj.Brand=relatedOrder.Brand;obj.Price=obj.Price??relatedOrder['Unit Price'];obj.Currency=obj.Currency??relatedOrder.Currency;
-  obj.Num=Math.max(0,...a.map(r=>num(r.Num)))+1;obj['PI SKU']=obj['Order SKU']+'   |'+obj.Num;obj['Stock SKU']=obj['PI SKU'];obj.Stock=num(obj.Received);obj['Final Price']=obj['Final Price']??obj.Price;obj['Total Amount']=num(obj['Final Price'])*num(obj.Received);
+  const previousReceiptQty=index===null?0:num(oldRow?.Received);
+  const remainingBeforeEdit=availableBackorderQty(relatedOrder)+previousReceiptQty;
+  if(!(num(obj.Received)>0)||num(obj.Received)>remainingBeforeEdit){alert('Receipt quantity must be greater than zero and cannot exceed the remaining backorder ('+remainingBeforeEdit+' PCS).');return}
+  obj.Order=relatedOrder.Order;obj['Product Type']=relatedOrder['Goods Type'];obj.Supplier=relatedOrder.Supplier;obj.Brand=relatedOrder.Brand;
+  obj.Price=num(relatedOrder['Unit Price']);if(!obj['Final Price'])obj['Final Price']=obj.Price;
+  obj.Currency=relatedOrder.Currency;
+  obj.Num=index===null?Math.max(0,...a.map(r=>num(r.Num)))+1:num(oldRow?.Num);
+  obj['PI SKU']=oldRow?.['PI SKU']||orderLineKey(relatedOrder)+'   |R'+Date.now();
+  obj['Stock SKU']=obj['PI SKU'];obj.Stock=num(obj.Received);obj['Total Amount']=num(obj['Final Price'])*num(obj.Received);
+  obj.PI=String(obj.PI||'').trim();
  }
- if(s==='Loading'&&obj.SKU){let lot=rows('Receiving').find(r=>r['PI SKU']===obj.SKU);if(lot){let already=rows('Loading').filter(r=>r.SKU===obj.SKU && (index===null||r!==rows('Loading')[index])).reduce((a,r)=>a+num(r['Loaded QTY']),0);let available=Math.max(0,num(lot.Received)-already);if(num(obj['Loaded QTY'])>available||num(obj['Loaded QTY'])<=0){alert('Loaded quantity must be positive and cannot exceed available received stock ('+available+').');return}obj.PI=lot.PI;obj.Supplier=lot.Supplier;obj.Brand=lot.Brand;obj['Product Type']=lot['Product Type'];obj['Available QTY']=available;obj.Price=lot['Final Price']||lot.Price;obj.Currency=lot.Currency;obj['Loaded amount']=num(obj['Loaded QTY'])*num(obj.Price)}else{alert('Select a valid receipt lot.');return}}
- if(s==='Containers'&&obj.Container){obj['Loaded Amount']=rows('Loading').filter(r=>r['Container Number']===obj.Container||r['Truck/Container Number']===obj.Container).reduce((a,r)=>a+num(r['Loaded amount']),0)}
+ if(s==='Loading'&&obj.SKU){
+  let lot=rows('Receiving').find(r=>r['PI SKU']===obj.SKU);
+  if(lot){
+   let currentLoading=index===null?null:rows('Loading')[index];
+   let already=rows('Loading').filter(r=>r.SKU===obj.SKU&&r!==currentLoading).reduce((a,r)=>a+num(r['Loaded QTY']),0);
+   let available=Math.max(0,num(lot.Received)-already);
+   if(num(obj['Loaded QTY'])>available||num(obj['Loaded QTY'])<=0){alert('Loaded quantity must be positive and cannot exceed available received stock ('+available+').');return}
+   obj.PI=lot.PI;obj.Supplier=lot.Supplier;obj.Brand=lot.Brand;obj['Product Type']=lot['Product Type'];obj['Available QTY']=available;
+   obj.Price=Number(lot['Final Price']||lot.Price||0);obj.Currency=lot.Currency;obj['Loaded amount']=num(obj['Loaded QTY'])*num(obj.Price);
+  }else{alert('Select a valid receipt lot.');return}
+ }
+ if(s==='Containers'&&obj.Container){
+  obj['Loaded Amount']=rows('Loading').filter(r=>r['Container Number']===obj.Container||r['Truck/Container Number']===obj['Container Number']).reduce((a,r)=>a+num(r['Loaded amount']||num(r['Loaded QTY'])*num(r.Price)),0)
+ }
  if(index===null){
   if(s==='Orders'){obj['Order Number Unique']=Math.max(0,...a.map(r=>num(r['Order Number Unique'])))+1;obj['ORDER SKU']=(obj['SKU (dropdown)']||'')+'   |'+obj['Order Number Unique'];obj.Status='Ordered';obj['Backorder QTY']=num(obj['Order QTY'])}
   if(s==='Receiving'&&!obj.Num)obj.Num=Math.max(0,...a.map(r=>num(r.Num)))+1;
@@ -293,22 +318,45 @@ async function saveRecord(){
   if(s==='Payments')obj.Number=Math.max(0,...a.map(r=>num(r.Number)))+1;
   if(s==='SKU_DB')obj['SKU Code (auto: Brand Size Pattern)']=[obj.Brand,obj.Size,obj['Pattern / Model']].filter(Boolean).join(' ');
   a.push(obj);
- }else a[index]={...a[index],...obj};
- let localPos=index===null?a.length-1:index;
- let rowIndex=index===null?(Date.now()*1000+Math.floor(Math.random()*1000)):(cloudIndexes[s]?.[localPos]??localPos);
+ }else a[index]={...oldRow,...obj};
+ const localPos=index===null?a.length-1:index;
+ const rowIndex=index===null?(Date.now()*1000+Math.floor(Math.random()*1000)):(cloudIndexes[s]?.[localPos]??localPos);
  if(index===null)(cloudIndexes[s]??=[]).push(rowIndex);
  try{
   await saveRowToCloud(s,rowIndex,a[localPos]);
   if(s==='Receiving'&&relatedOrder){
-   let ord=relatedOrder;ord['Received QTY']=receivedAgainstOrder(ord);ord['Backorder QTY']=Math.max(0,num(ord['Order QTY'])-num(ord['Received QTY'])-num(ord['Cancelled QTY']));
-   const oi=relatedOrderIndex,ori=cloudIndexes.Orders?.[oi]??oi;await saveRowToCloud('Orders',ori,ord);
+   const order=relatedOrder;
+   order['Received QTY']=receivedAgainstOrder(order);
+   order['Backorder QTY']=Math.max(0,num(order['Order QTY'])-num(order['Received QTY'])-num(order['Cancelled QTY']));
+   const orderCloudIndex=cloudIndexes.Orders?.[relatedOrderIndex]??relatedOrderIndex;
+   await saveRowToCloud('Orders',orderCloudIndex,order);
   }
-  if(s==='Loading'){let lot=rows('Receiving').find(r=>r['PI SKU']===obj.SKU);if(lot){lot['Loaded QTY']=rows('Loading').filter(r=>r.SKU===obj.SKU).reduce((x,r)=>x+num(r['Loaded QTY']),0);}}
   closeModal();render();
  }catch(e){alert('Save failed: '+e.message);render()}
 }
 function aIndex(sheet,predicate){return rows(sheet).findIndex(predicate)}
 function closeModal(){$('#modal').classList.remove('show');pending=null}
+function normalizeKey(v){return String(v??'').trim().toLowerCase().replace(/\s+/g,' ')}
+function orderLineKey(order){return String(order['ORDER SKU']||order['Backorder SKU']||'').trim()}
+function orderMatchesReceipt(order,receipt){
+ const receiptKey=normalizeKey(receipt['Order SKU']);
+ if(!receiptKey)return false;
+ return [order['ORDER SKU'],order['Backorder SKU']].some(k=>normalizeKey(k)===receiptKey);
+}
+function receiptsForOrder(order){return rows('Receiving').filter(r=>orderMatchesReceipt(order,r))}
+function receivedAgainstOrder(order){
+ const receipts=receiptsForOrder(order);
+ return receipts.length?receipts.reduce((a,r)=>a+num(r.Received),0):num(order['Received QTY']);
+}
+function availableBackorderQty(order){return Math.max(0,num(order['Order QTY'])-receivedAgainstOrder(order)-num(order['Cancelled QTY']))}
+function autofillReceiptFromOrder(key){
+ const order=rows('Orders').find(o=>normalizeKey(orderLineKey(o))===normalizeKey(key));
+ if(!order)return;
+ const set=(name,value)=>{const el=$('#modalBody').querySelector('[name="'+name+'"]');if(el&&value!==undefined&&value!==null)el.value=value};
+ set('Order',order.Order);set('Product Type',order['Goods Type']);set('Supplier',order.Supplier);set('Brand',order.Brand);
+ set('Price',order['Unit Price']);set('Final Price',order['Unit Price']);set('Currency',order.Currency);
+}
+function ensureCalculatedColumns(sheet,keys){if(data[sheet])for(const k of keys)if(!data[sheet].columns.includes(k))data[sheet].columns.push(k)}
 function sortNewestFirst(s,arr){const dateKeys=s==='Receiving'?['Received Date','Date','PI Date','Created At','Timestamp']:s==='Loading'?['Loaded Date','Date','Created At','Timestamp']:['Created At','Date','Departure','Due date','Timestamp'];return arr.map((r,i)=>({r,i,t:dateKeys.map(k=>{let v=r[k];if(!v)return NaN;let d=Date.parse(v);return Number.isFinite(d)?d:NaN}).find(v=>Number.isFinite(v))||0,n:num(r.Number??r.Num??r['Order Number Unique'])})).sort((a,b)=>b.t-a.t||b.n-a.n||b.i-a.i).map(x=>x.r)}
 function receivedAgainstOrder(order){let key=order['ORDER SKU']||order['Backorder SKU'];let receipts=rows('Receiving').filter(r=>r['Order SKU']===key||r['Order SKU']===(order['ORDER SKU']||''));let receiptTotal=receipts.reduce((a,r)=>a+num(r.Received),0);return Math.max(num(order['Received QTY']),receiptTotal)}
 function availableBackorderQty(order){return Math.max(0,num(order['Order QTY'])-receivedAgainstOrder(order)-num(order['Cancelled QTY']))}
