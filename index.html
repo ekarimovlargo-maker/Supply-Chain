@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Largo Supply Chain</title>
+<style>
+:root{--bg:#f4f6fa;--panel:#fff;--ink:#182230;--muted:#6b7788;--line:#e5eaf1;--blue:#235b9a;--nav:#14283f;--green:#16835d;--amber:#b7791f;--red:#c24141}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Arial;color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:8px;padding:9px 13px;background:var(--blue);color:white;font-weight:600}button.secondary{background:#edf2f8;color:#24364b;border:1px solid var(--line)}button.danger{background:#fff0f0;color:#a22}header{height:64px;background:var(--nav);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:sticky;top:0;z-index:4}header strong{font-size:17px;letter-spacing:.2px}header small{color:#b9c7d7}.layout{display:grid;grid-template-columns:225px 1fr;min-height:calc(100vh - 64px)}aside{background:#1b344f;padding:18px 12px;color:#d9e4ef}aside .group{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:#8fa5bc;margin:16px 10px 7px}nav button{width:100%;text-align:left;background:transparent;color:#d9e4ef;padding:10px 12px;margin:2px 0;font-weight:500}nav button.active,nav button:hover{background:#2a4b6d;color:white}main{padding:24px;min-width:0}.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}.topline h1{margin:0;font-size:24px}.muted{color:var(--muted)}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:18px}.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 2px 7px #172b4208}.metric label{display:block;color:var(--muted);font-size:12px}.metric b{display:block;font-size:25px;margin-top:7px}.metric small{color:var(--muted)}.panel h2{font-size:16px;margin:0 0 14px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.toolbar input{min-width:230px;flex:1}.field,input,select{border:1px solid #d9e1eb;border-radius:8px;padding:9px 10px;background:#fff;color:var(--ink)}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:9px;background:white;max-height:65vh}table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;max-width:300px;overflow:hidden;text-overflow:ellipsis}th{position:sticky;top:0;background:#f0f4f8;color:#45566b;font-weight:700;z-index:1}tr:hover td{background:#f8fbff}.pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#eef3f8;color:#44576d;font-size:11px}.pill.green{background:#e4f6ed;color:#14734f}.pill.amber{background:#fff4dc;color:#93610b}.pill.red{background:#ffe9e9;color:#a52e2e}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.bar{height:9px;border-radius:9px;background:#edf1f5;overflow:hidden}.bar span{display:block;height:100%;background:#3277b8}.empty{padding:30px;text-align:center;color:var(--muted)}.modal{position:fixed;inset:0;background:#10223888;display:none;align-items:center;justify-content:center;padding:20px;z-index:10}.modal.show{display:flex}.dialog{background:white;border-radius:14px;padding:22px;width:min(650px,100%);max-height:90vh;overflow:auto}.dialog h2{margin:0 0 16px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.formgrid label{display:flex;flex-direction:column;gap:5px;color:#566477;font-size:12px}.formgrid input,.formgrid select{width:100%;color:#172435}.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.notice{padding:12px 14px;border-radius:9px;background:#edf5ff;color:#315779;margin:0 0 15px}.footer{margin-top:14px;color:#7a8796;font-size:11px}.hidden{display:none}@media(max-width:900px){.layout{grid-template-columns:1fr}aside{padding:8px;position:sticky;top:64px;z-index:3}nav{display:flex;overflow:auto}nav .group{display:none}nav button{white-space:nowrap;width:auto}.cards{grid-template-columns:repeat(2,1fr)}main{padding:15px}}@media(max-width:560px){.cards,.two,.formgrid{grid-template-columns:1fr}.topline{align-items:flex-start;flex-direction:column}}
+
+/* Advanced high-volume SKU entry */
+.bulk-entry{margin:12px 0;padding:14px;border:1px solid #cbd8e7;border-radius:12px;background:#f7faff}
+.bulk-entry textarea{width:100%;min-height:110px;border:1px solid #cbd5e1;border-radius:8px;padding:10px;font:13px ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical}
+.bulk-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.bulk-help{font-size:12px;color:#64748b;margin:6px 0}
+.order-line{align-items:end}
+.order-line label{min-width:0}
+.order-line .line-sku{width:100%}
+.order-line .sku-meta{font-size:11px;color:#64748b;margin-top:3px;min-height:14px}
+.order-composer-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media(max-width:760px){
+ .order-line{grid-template-columns:1fr 1fr!important}
+ .order-line label:first-child{grid-column:1/-1}
+ .order-line button{grid-column:1/-1}
+ .formgrid{grid-template-columns:1fr!important}
+}
+
+</style></head><body>
+<header><div><strong>◈ LARGO SUPPLY CHAIN</strong><br><small>Tyre wholesale operations</small></div><div><small id="saveState">Connecting to shared database…</small></div></header>
+<div class="layout"><aside><nav id="nav">
+<div class="group">Overview</div><button data-page="Dashboard" class="active">▦ Dashboard</button><button data-page="Report">▤ Reports</button>
+<div class="group">Procurement & stock</div><button data-page="Orders">▣ Purchase orders</button><button data-page="Backorder">◷ Backorders</button><button data-page="Receiving">⇩ Receiving</button><button data-page="SKU_DB">◈ SKU database</button>
+<div class="group">Logistics</div><button data-page="Loading">⇧ Loading</button><button data-page="Containers">▱ Containers & tracking</button><button data-page="Not in Invoice">≠ Invoice discrepancies</button>
+<div class="group">Finance</div><button data-page="Payments">＄ Payments</button><button data-page="Balance">◎ Supplier balances</button>
+<div class="group">Administration</div><button data-page="Settings">⚙ Settings</button>
+</nav></aside><main><div class="topline"><div><h1 id="pageTitle">Dashboard</h1><div class="muted" id="pageSub">Live overview of your supply chain</div></div><div class="toolbar"><button class="secondary" id="backupBtn">Export backup</button><button class="secondary" id="importBtn">Import backup</button><input id="fileInput" type="file" accept=".json" class="hidden"></div></div><div id="content"></div><div class="footer">Shared cloud edition · Supabase database · Real-time team updates · Export backups regularly.</div></main></div>
+<div class="modal" id="modal"><div class="dialog"><h2 id="modalTitle">Add record</h2><div id="modalBody"></div><div class="actions"><button class="secondary" id="cancelModal">Cancel</button><button id="saveModal">Save record</button></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+
+const DB_NAME='largo_supply_chain', STORE='workbook';
+let data={}, cloudIndexes={}, page='Dashboard', searchTerm='', pageNum=0, pageSize=100, pending=null;
+let sb=null, currentUser=null, realtimeChannel=null, cloudReady=false;
+const $=s=>document.querySelector(s);
+const money=(n,c='')=>{let x=Number(n)||0;return x.toLocaleString(undefined,{maximumFractionDigits:2})+(c?' '+c:'')};
+const num=v=>Number(String(v??'').replace(/,/g,''))||0;
+const rows=s=>data[s]?.rows||[];
+function activeRows(s){const key={Orders:r=>r.Order&&r['SKU (dropdown)'],Backorder:r=>r['Backorder SKU'],Receiving:r=>r['PI SKU']||r['Order SKU'],Loading:r=>Number(r['Loaded QTY']||0)>0&&r.SKU,Containers:r=>r.Container,Payments:r=>r.Suppliers&&Number(r.Amount||0)!==0,SKU_DB:r=>r.Brand&&r.Size,'Not in Invoice':r=>r.SKU,Report:r=>r.Comment||r.Amount}[s];return rows(s).filter(r=>key?key(r):Object.values(r).some(v=>v!==null&&v!==undefined&&v!==''))}
+function setStatus(s){$('#saveState').textContent=s}
+function readConfig(){try{return JSON.parse(localStorage.getItem('largo_supabase_config')||'{}')}catch(e){return {}}}
+function saveConfig(c){localStorage.setItem('largo_supabase_config',JSON.stringify(c))}
+function showGate(message='Connect your shared database to continue.'){
+  document.querySelector('.layout').classList.add('hidden');
+  let gate=document.getElementById('cloudGate');
+  if(!gate){gate=document.createElement('div');gate.id='cloudGate';gate.style.cssText='max-width:560px;margin:7vh auto;padding:24px;background:white;border:1px solid #e5eaf1;border-radius:16px;box-shadow:0 8px 30px #172b4210';document.body.appendChild(gate)}
+  gate.classList.remove('hidden');
+  gate.innerHTML=`<h2 style="margin-top:0">LARGO Supply Chain · Team access</h2><p class="muted">${esc(message)}</p>
+  <div id="configArea">
+  <label style="display:block;margin:12px 0">Supabase Project URL<input id="sbUrl" style="display:block;width:100%;margin-top:5px" placeholder="https://your-project.supabase.co"></label>
+  <label style="display:block;margin:12px 0">Supabase anon / publishable key<input id="sbKey" style="display:block;width:100%;margin-top:5px" placeholder="sb_publishable_… or legacy anon key"></label>
+  <button id="connectBtn">Connect database</button>
+  </div><div id="authArea" class="hidden">
+  <div class="notice">Sign in with your team account. The administrator creates team accounts in Supabase Authentication.</div>
+  <label style="display:block;margin:12px 0">Email<input id="authEmail" type="email" style="display:block;width:100%;margin-top:5px"></label>
+  <label style="display:block;margin:12px 0">Password<input id="authPassword" type="password" style="display:block;width:100%;margin-top:5px"></label>
+  <button id="loginBtn">Sign in</button> <button class="secondary" id="signupBtn">Create first account</button>
+  </div><p class="footer">The anon/publishable key is designed for browser use. Never enter a service_role or secret key here.</p>`;
+  let cfg=readConfig();$('#sbUrl').value=cfg.url||'';$('#sbKey').value=cfg.key||'';
+  $('#connectBtn').onclick=async()=>{let url=$('#sbUrl').value.trim(),key=$('#sbKey').value.trim();if(!url||!key){alert('Enter both Supabase values.');return}saveConfig({url,key});try{sb=window.supabase.createClient(url,key);let {data:d,error}=await sb.auth.getSession();if(error)throw error;$('#configArea').classList.add('hidden');$('#authArea').classList.remove('hidden');if(d.session){currentUser=d.session.user;await startCloud()}else setStatus('Database connected · Sign in')}catch(e){alert('Connection failed: '+e.message)}};
+  $('#loginBtn').onclick=async()=>{try{let {data:d,error}=await sb.auth.signInWithPassword({email:$('#authEmail').value,password:$('#authPassword').value});if(error)throw error;currentUser=d.user;await startCloud()}catch(e){alert('Sign-in failed: '+e.message)}};
+  $('#signupBtn').onclick=async()=>{try{let {data:d,error}=await sb.auth.signUp({email:$('#authEmail').value,password:$('#authPassword').value});if(error)throw error;if(d.session){currentUser=d.user;await startCloud()}else alert('Account request sent. Check email confirmation, then sign in.')}catch(e){alert('Sign-up failed: '+e.message)}};
+}
+async function startCloud(){
+  if(!sb||!currentUser)return;
+  document.getElementById('cloudGate')?.classList.add('hidden');
+  document.querySelector('.layout').classList.remove('hidden');
+  setStatus('Loading shared workbook…');
+  try{
+    let all=[],from=0,step=1000;
+    while(true){let {data:batch,error}=await sb.from('workbook_rows').select('sheet_name,row_index,row_data').order('sheet_name').order('row_index').range(from,from+step-1);if(error)throw error;all=all.concat(batch||[]);if(!batch||batch.length<step)break;from+=step}
+    if(all.length===0){
+      let response=await fetch('./data.json');if(!response.ok)throw new Error('Could not read imported workbook data.json');let imported=await response.json();
+      data=imported;cloudIndexes={};for(const [s,o] of Object.entries(data))cloudIndexes[s]=(o.rows||[]).map((_,i)=>i);
+      setStatus('Cloud database is empty · Importing historical workbook…');
+      await uploadAllWorkbookData();
+    }else{
+      data={};
+      Object.keys(await (await fetch('./data.json')).json()).forEach(s=>{data[s]={columns:[],rows:[]}});
+      // Preserve the exact source column order from bundled workbook metadata.
+      let source=await (await fetch('./data.json')).json();
+      for(let s of Object.keys(source)){data[s]={columns:source[s].columns,rows:[]}}
+      cloudIndexes={};
+      for(let r of all){if(!data[r.sheet_name])data[r.sheet_name]={columns:Object.keys(r.row_data||{}),rows:[]};data[r.sheet_name].rows.push(r.row_data);(cloudIndexes[r.sheet_name]??=[]).push(r.row_index)}
+    }
+    if(realtimeChannel)await sb.removeChannel(realtimeChannel);
+    realtimeChannel=sb.channel('largo-workbook-live').on('postgres_changes',{event:'*',schema:'public',table:'workbook_rows'},payload=>{
+      let r=payload.new||payload.old;if(!r?.sheet_name)return;
+      if(!data[r.sheet_name])data[r.sheet_name]={columns:Object.keys(r.row_data||{}),rows:[]};
+      let localPos=(cloudIndexes[r.sheet_name]||[]).indexOf(r.row_index);
+      if(payload.eventType==='DELETE'){if(localPos>=0){data[r.sheet_name].rows.splice(localPos,1);cloudIndexes[r.sheet_name].splice(localPos,1)}}
+      else if(payload.new){if(localPos>=0)data[r.sheet_name].rows[localPos]=r.row_data;else{data[r.sheet_name].rows.push(r.row_data);(cloudIndexes[r.sheet_name]??=[]).push(r.row_index)}}
+      render();setStatus('Connected · Live updates enabled');
+    }).subscribe();
+    cloudReady=true;render();let sharedCount=Object.values(data).reduce((n,x)=>n+(x.rows||[]).length,0);setStatus('Connected · '+sharedCount.toLocaleString()+' shared records · Live');
+    $('#pageSub').textContent='Shared team workspace · '+currentUser.email;
+    addCloudControls();
+  }catch(e){setStatus('Cloud error');alert('Could not load shared data: '+e.message);showGate('Database setup or access error: '+e.message)}
+}
+async function uploadAllWorkbookData(){
+  const entries=[];
+  for(const [sheet,obj] of Object.entries(data)){(obj.rows||[]).forEach((row,i)=>entries.push({sheet_name:sheet,row_index:i,row_data:row}))}
+  const chunk=250;
+  for(let i=0;i<entries.length;i+=chunk){
+    const {error}=await sb.from('workbook_rows').upsert(entries.slice(i,i+chunk),{onConflict:'sheet_name,row_index'});
+    if(error)throw error;
+    setStatus('Importing historical records '+Math.min(i+chunk,entries.length).toLocaleString()+' / '+entries.length.toLocaleString());
+  }
+  setStatus('Historical workbook imported · '+entries.length.toLocaleString()+' rows');
+}
+async function saveRowToCloud(sheet,index,row){
+  if(!cloudReady)throw new Error('Cloud database is not connected.');
+  const {error}=await sb.from('workbook_rows').upsert({sheet_name:sheet,row_index:index,row_data:row},{onConflict:'sheet_name,row_index'});
+  if(error)throw error;
+  setStatus('Saved to shared database · Live');
+}
+function addCloudControls(){
+  if(document.getElementById('cloudTools'))return;
+  let bar=document.createElement('div');bar.id='cloudTools';bar.style.cssText='position:fixed;right:14px;bottom:14px;z-index:8;display:flex;gap:6px;align-items:center;background:#fff;border:1px solid #dce4ed;border-radius:12px;padding:8px;box-shadow:0 4px 18px #10223820';
+  bar.innerHTML='<small id="userBadge" style="max-width:190px;overflow:hidden;text-overflow:ellipsis">Connected</small><button class="secondary" id="signOutBtn">Sign out</button>';
+  document.body.appendChild(bar);$('#userBadge').textContent=currentUser.email;
+  $('#signOutBtn').onclick=async()=>{if(confirm('Sign out of LARGO Supply Chain?')){await sb.auth.signOut();location.reload()}};
+}
+function val(r,k){return r?.[k]??''}
+function sum(s,k,filter=()=>true){return rows(s).reduce((a,r)=>filter(r)?a+num(r[k]):a,0)}
+function unique(s,k){return [...new Set(rows(s).map(r=>r[k]).filter(Boolean))]}
+function statusClass(s){s=String(s||'').toLowerCase();return s.includes('kokand')||s==='paid'||s==='received'||s==='arrived'?'green':s.includes('custom')||s.includes('route')||s.includes('not paid')?'amber':s.includes('cancel')?'red':''}
+function metric(label,value,note=''){return `<div class="card metric"><label>${label}</label><b>${value}</b><small>${note}</small></div>`}
+function dashboard(){let orders=activeRows('Orders'),cont=activeRows('Containers'),recv=activeRows('Receiving'),loads=activeRows('Loading'),payments=activeRows('Payments');let totalOrder=sum('Orders','Order QTY'),totalReceived=sum('Receiving','Received'),inStock=recv.reduce((a,r)=>a+Math.max(0,num(r['Stock'])),0),outstanding=orders.reduce((a,r)=>a+Math.max(0,num(r['Order QTY'])-num(r['Received QTY'])-num(r['Cancelled QTY'])),0);let enroute=cont.filter(r=>String(r.Location).toLowerCase().includes('enroute')).length,custom=cont.filter(r=>String(r.Location).toLowerCase().includes('custom')).length,arrived=cont.filter(r=>String(r.Location).toLowerCase().includes('kokand')).length;let suppliers=unique('Settings','Supplier Name').filter(Boolean).length;return `<div class="cards">${metric('Purchase order lines',orders.length.toLocaleString(),'Historical + new orders')}${metric('Ordered quantity',money(totalOrder),'Tyres / units')}${metric('Received quantity',money(totalReceived),'From receiving records')}${metric('Open order quantity',money(outstanding),'Calculated outstanding')}${metric('China warehouse stock',money(inStock),'From receiving lots')}${metric('Shipments en route',enroute,'Container location')}${metric('In customs',custom,'Container location')}${metric('Arrived in Kokand',arrived,'Container location')}</div><div class="two"><div class="panel"><h2>Shipment status</h2>${[['En route',enroute],['In customs',custom],['In Kokand',arrived]].map(([l,n])=>`<p>${l}<b style="float:right">${n}</b></p><div class="bar"><span style="width:${Math.min(100,n/Math.max(1,cont.length)*100)}%"></span></div>`).join('')}</div><div class="panel"><h2>Quick actions</h2><div class="toolbar"><button onclick="openForm('Orders')">＋ New purchase order</button><button onclick="openForm('Receiving')">＋ Record receiving</button><button onclick="openForm('Loading')">＋ Record loading</button><button onclick="openForm('Payments')">＋ Record payment</button></div><p class="muted">New records are linked by order SKU, PI, supplier and container. Inventory and balances are recalculated from the underlying transactions.</p></div></div><div class="panel" style="margin-top:14px"><h2>Recent purchase orders</h2>${table('Orders',orders.slice(-12).reverse())}</div>`}
+function table(s,arr){let cols=data[s]?.columns||[];if(!arr.length)return '<div class="empty">No records found.</div>';return `<div class="tablewrap"><table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}<th>Action</th></tr></thead><tbody>${arr.map((r,i)=>`<tr>${cols.map(c=>{let v=r[c]??'';let show=String(v);if(c.toLowerCase().includes('status')||c.toLowerCase().includes('location'))return `<td><span class="pill ${statusClass(v)}">${esc(show)}</span></td>`;return `<td title="${esc(show)}">${esc(show.length>65?show.slice(0,62)+'…':show)}</td>`}).join('')}<td><button class="secondary" onclick="editRecord('${s}',${rows(s).indexOf(r)})">Edit</button></td></tr>`).join('')}</tbody></table></div>`}
+function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){document.querySelectorAll('#nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('#pageTitle').textContent=page==='Containers'?'Containers & tracking':page==='SKU_DB'?'SKU database':page==='Not in Invoice'?'Invoice discrepancies':page;$('#pageSub').textContent=({Orders:'Create and track supplier purchase orders.',Receiving:'Record partial or full goods receipts into China warehouse.',Loading:'Allocate received stock to a truck or container.',Containers:'Track transport, customs, arrival and logistics costs.',Payments:'Record payments and supplier credits.',Balance:'Review supplier debt and overpayment positions.',SKU_DB:'Master product catalogue and calculated movement.'})[page]||'Workbook data and operational records';let c=$('#content');if(page==='Dashboard'){c.innerHTML=dashboard();return}if(page==='Balance'){let keys=new Set();for(let r of activeRows('Receiving'))if(r.Supplier)keys.add(r.Supplier+'||'+String(r.Currency||'Unspecified').trim());for(let r of activeRows('Payments'))if(r.Suppliers)keys.add(r.Suppliers+'||'+String(r.Currency||'Unspecified').trim());let accounts=[...keys].sort();let htmlRows=accounts.map(key=>{let [n,cur]=key.split('||');let received=activeRows('Receiving').filter(r=>r.Supplier===n&&String(r.Currency||'Unspecified').trim()===cur).reduce((a,r)=>a+num(r['Total Amount']||num(r['Final Price'])*num(r.Received)),0);let paid=activeRows('Payments').filter(r=>r.Suppliers===n&&String(r.Currency||'Unspecified').trim()===cur).reduce((a,r)=>a+num(r.Amount),0);let balance=received-paid;return `<tr><td>${esc(n)}</td><td>${esc(cur)}</td><td>${money(received)}</td><td>${money(paid)}</td><td><span class="pill ${balance>0?'amber':balance<0?'red':'green'}">${money(balance)}</span></td><td>${balance>0?'Payable':balance<0?'Supplier credit':'Settled'}</td></tr>`}).join('');c.innerHTML=`<div class="panel"><h2>Supplier balances by currency</h2><div class="notice">USD and RMB accounts are kept separate. Do not add balances across currencies; record each payment in the currency actually paid. This is an operational control view, not a statutory accounting ledger.</div><div class="tablewrap"><table><thead><tr><th>Supplier</th><th>Currency</th><th>Received value</th><th>Payments / credits</th><th>Net balance</th><th>Position</th></tr></thead><tbody>${htmlRows}</tbody></table></div></div>`;return}let arr=activeRows(page);if(searchTerm){let q=searchTerm.toLowerCase();arr=arr.filter(r=>Object.values(r).some(v=>String(v??'').toLowerCase().includes(q)))}let total=arr.length;let start=pageNum*pageSize;let slice=arr.slice(start,start+pageSize);let actions=['Orders','Receiving','Loading','Containers','Payments','SKU_DB'].includes(page);c.innerHTML=`<div class="panel"><div class="toolbar"><input id="search" placeholder="Search ${page}…" value="${esc(searchTerm)}"><span class="muted">${total.toLocaleString()} records</span>${actions?`<button onclick="openForm('${page}')">＋ Add ${page==='SKU_DB'?'product':page==='Orders'?'purchase order':page==='Receiving'?'receipt':page==='Loading'?'loading line':page==='Containers'?'container':'payment'}</button>`:''}<button class="secondary" onclick="downloadSheet('${page}')">Export CSV</button></div>${table(page,slice)}<div class="toolbar" style="justify-content:space-between;margin-top:12px"><span class="muted">Showing ${total?start+1:0}–${Math.min(start+pageSize,total)} of ${total}</span><div><button class="secondary" ${pageNum===0?'disabled':''} onclick="pageNum--;render()">Previous</button> <button class="secondary" ${start+pageSize>=total?'disabled':''} onclick="pageNum++;render()">Next</button></div></div></div>`;
+$('#search').addEventListener('input',e=>{searchTerm=e.target.value;pageNum=0;let pos=e.target.selectionStart;render();$('#search').focus();$('#search').setSelectionRange(pos,pos)})}
+function field(name,options=[]){let type=/date/i.test(name)?'date':/qty|amount|price|rate|fee|weight|cbm|pcs|number|stock|received|loaded/i.test(name)?'number':'text';let valOpts=options.filter(Boolean);return `<label>${esc(name)}${valOpts.length?`<select name="${esc(name)}"><option value="">Select…</option>${valOpts.map(v=>`<option>${esc(v)}</option>`).join('')}</select>`:`<input name="${esc(name)}" type="${type}" ${type==='number'?'step="any"':''}>`}</label>`}
+const fields={
+Orders:['Order','Supplier','SKU (dropdown)','Order QTY','Unit Price','Currency','Cancelled QTY','Cancellation Reason'],
+Receiving:['Order','Product Type','Order SKU','Received','Price','Final Price','Currency','PI','Cost or Discount','Cost Comment','Supplier','Brand'],
+Loading:['PI','SKU','Truck/Container Number','Container Number','Loaded QTY','Received in Uzbekistan','Loaded Date','Location','Supplier'],
+Containers:['Container','Container Number','Total QTY','Currency','Loaded','Departure','In Custom','In Kokand','Location','Logistic Company','Logistic Fee','Currency_2','Doubling','Company Fee','Extra','Comment','Type','Due date'],
+Payments:['Suppliers','Amount','Currency','Date','Comment','Rate'],
+SKU_DB:['Brand','Pattern / Model','Size','Goods Type','Load / Speed Index','Default Supplier','Weight','CBM','Reference Price (optional - only until a PO price exists)','Min Stock Level (China WH)']
+};
+function optsFor(s,k){if(k==='Supplier'||k==='Suppliers'||k==='Default Supplier')return unique('Settings','Supplier Name');if(k==='Order'&&s!=='Orders')return unique('Orders','Order');if(k==='SKU (dropdown)')return unique('SKU_DB','SKU Code (auto: Brand Size Pattern)');if(s==='Loading'&&k==='SKU')return unique('Receiving','PI SKU');if(k==='Order SKU')return unique('Orders','ORDER SKU');if(k==='PI')return unique('Receiving','PI');if(k==='Currency'||k==='Currency_2')return unique('Settings','Currencies').concat(['USD','RMB']).filter((v,i,a)=>a.indexOf(v)===i);if(k==='Goods Type'||k==='Product Type'||k==='Type')return unique('Settings','Goods Types');if(k==='Location'||k==='In Custom'||k==='In Kokand')return unique('Settings','Shipment Status (automatic)').concat(['Enroute','In Custom','In Kokand']);if(k==='Logistic Company')return unique('Settings','Logistic Companies');if(k==='Container'||k==='Truck/Container Number'||k==='Container Number')return unique('Containers','Container').concat(unique('Containers','Container Number'));return []}
+function openForm(s,index=null){let fs=fields[s];if(!fs)return;pending={s,index};let existing=index===null?{}:rows(s)[index];$('#modalTitle').textContent=(index===null?'Add ':'Edit ')+s+' record';if(s==='Orders'&&index===null){openOrderComposer();return}$('#modalBody').innerHTML=`<div class="notice">The record will be saved and reflected in related modules. Order names are editable text; use an existing name or type a new one.</div><div class="formgrid">${fs.map(k=>{let o=optsFor(s,k);return `<label>${esc(k)}${o.length?`<select name="${esc(k)}"><option value="">Select…</option>${o.map(v=>`<option ${String(existing[k]??'')===String(v)?'selected':''}>${esc(v)}</option>`).join('')}</select>`:`<input name="${esc(k)}" type="${/date/i.test(k)?'date':/qty|amount|price|rate|fee|weight|cbm|stock/i.test(k)?'number':'text'}" step="any" value="${esc(existing[k]??'')}">`}</label>`}).join('')}</div>`;$('#modal').classList.add('show')}
+
+function openOrderComposer(){
+ pending={s:'Orders',index:null,composer:true};
+ let suppliers=unique('Settings','Supplier Name').filter(Boolean),currencies=unique('Settings','Currencies').filter(Boolean);
+ if(!currencies.length)currencies=['USD','RMB'];
+ let skus=unique('SKU_DB','SKU Code (auto: Brand Size Pattern)').filter(Boolean);
+ $('#modalBody').innerHTML=`
+ <div class="notice"><b>New purchase order.</b> Type a new order name, choose the supplier, then add as many tyre lines as required. You can paste dozens or hundreds of SKU lines directly from Excel.</div>
+ <div class="formgrid">
+  <label>Order name / reference<input id="newOrderName" type="text" placeholder="Type a new order name — e.g. Didar 01-27" required></label>
+  <label>Supplier<select id="newOrderSupplier"><option value="">Choose supplier…</option>${suppliers.map(v=>`<option>${esc(v)}</option>`).join('')}</select></label>
+  <label>Currency<select id="newOrderCurrency">${currencies.map(v=>`<option>${esc(v)}</option>`).join('')}</select></label>
+  <label>Order status<select id="newOrderStatus"><option>Ordered</option><option>Draft</option><option>In Production</option><option>Ready</option></select></label>
+ </div>
+ <section class="bulk-entry">
+  <b>Fast entry — paste from Excel</b>
+  <div class="bulk-help">Copy three columns from Excel in this order: <b>SKU | Quantity | Unit Price</b>. Paste them below. Tab-separated Excel rows are supported. You can also paste CSV. The SKU must match the SKU database.</div>
+  <textarea id="bulkSkuPaste" placeholder="Didar 205/60R16 Touring 771&#9;500&#9;23.50&#10;Didar 215/60R16 Touring 771&#9;300&#9;25.10"></textarea>
+  <div class="bulk-actions">
+   <button type="button" onclick="importPastedOrderLines()">Add pasted SKU lines</button>
+   <button type="button" class="secondary" onclick="addOrderLine()">＋ Add one line</button>
+   <button type="button" class="secondary" onclick="addOrderLines(10)">＋ Add 10 blank lines</button>
+   <span class="bulk-help">Tip: paste 100+ rows in one operation.</span>
+  </div>
+  <div class="bulk-help" id="bulkImportFeedback" aria-live="polite"></div>
+ </section>
+ <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px"><b>Order items</b><span class="bulk-help">SKU search · quantity · negotiated price</span></div>
+ <datalist id="orderSkuOptions">${skus.map(v=>`<option value="${esc(v)}"></option>`).join('')}</datalist>
+ <div id="orderLines"></div>
+ <div class="notice" id="orderTotalPreview">Add SKU lines to calculate the order total.</div>`;
+ addOrderLines(3);
+ $('#modal').classList.add('show');
+}
+function addOrderLines(n=1){
+ for(let i=0;i<n;i++)addOrderLine();
+}
+function addOrderLine(skuValue='',qtyValue='',priceValue=''){
+ let host=$('#orderLines');if(!host)return;
+ let row=document.createElement('div');row.className='formgrid order-line';
+ row.style.cssText='padding:10px;border:1px solid #e2e8f0;border-radius:9px;margin:8px 0;grid-template-columns:minmax(240px,2fr) 1fr 1fr auto';
+ row.innerHTML=`<label>Tyre SKU<input class="line-sku" list="orderSkuOptions" autocomplete="off" placeholder="Type brand, size or pattern; select exact SKU" value="${esc(skuValue)}"><div class="sku-meta"></div></label><label>Quantity (PCS)<input class="line-qty" type="number" min="1" step="1" placeholder="PCS" value="${esc(qtyValue)}"></label><label>Unit price<input class="line-price" type="number" min="0" step="0.01" placeholder="Agreed price" value="${esc(priceValue)}"></label><button type="button" class="danger" title="Remove line" onclick="this.closest('.order-line').remove();updateOrderPreview()">Remove</button>`;
+ host.appendChild(row);
+ row.querySelectorAll('input').forEach(el=>el.addEventListener('input',()=>{updateOrderPreview();updateOrderSkuMeta(row)}));
+ row.querySelector('.line-sku').addEventListener('change',()=>updateOrderSkuMeta(row));
+ updateOrderSkuMeta(row);
+}
+function updateOrderSkuMeta(row){
+ let input=row.querySelector('.line-sku'),meta=row.querySelector('.sku-meta');
+ let found=rows('SKU_DB').find(x=>String(x['SKU Code (auto: Brand Size Pattern)']||'').toLowerCase()===input.value.trim().toLowerCase());
+ if(found)meta.textContent=[found.Brand,found.Size,found['Pattern / Model'],found['Goods Type']].filter(Boolean).join(' · ');
+ else meta.textContent=input.value.trim()?'SKU not matched yet — choose an exact catalogue SKU.':'';
+}
+function importPastedOrderLines(){
+ let raw=$('#bulkSkuPaste')?.value||'',feedback=$('#bulkImportFeedback');
+ let catalog=new Map(rows('SKU_DB').map(r=>[String(r['SKU Code (auto: Brand Size Pattern)']||'').trim().toLowerCase(),r]));
+ let added=0,skipped=[];
+ let lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ for(let i=0;i<lines.length;i++){
+  let parts=lines[i].includes('\t')?lines[i].split('\t'):lines[i].split(',');
+  parts=parts.map(x=>x.trim().replace(/^"|"$/g,''));
+  if(i===0&&/sku|product|item/i.test(parts[0]||''))continue;
+  if(parts.length<3){skipped.push(`Line ${i+1}: expected SKU, quantity and price`);continue}
+  let sku=parts[0],qty=Number(String(parts[1]).replace(/,/g,'')),price=Number(String(parts[2]).replace(/,/g,''));
+  if(!catalog.has(sku.toLowerCase())){skipped.push(`Line ${i+1}: SKU not found — ${sku}`);continue}
+  if(!Number.isInteger(qty)||qty<=0||!Number.isFinite(price)||price<0){skipped.push(`Line ${i+1}: invalid quantity or price — ${sku}`);continue}
+  addOrderLine(catalog.get(sku.toLowerCase())['SKU Code (auto: Brand Size Pattern)'],qty,price);added++;
+ }
+ updateOrderPreview();
+ if(feedback)feedback.textContent=`Added ${added} line(s). ${skipped.length?skipped.length+' line(s) need correction: '+skipped.slice(0,5).join(' · '):'All pasted lines were accepted.'}`;
+}
+function updateOrderPreview(){
+ let currency=$('#newOrderCurrency')?.value||'';
+ let lines=[...document.querySelectorAll('.order-line')];
+ let total=lines.reduce((a,r)=>a+(Number(r.querySelector('.line-qty').value)||0)*(Number(r.querySelector('.line-price').value)||0),0);
+ let completed=lines.filter(r=>r.querySelector('.line-sku').value.trim()&&Number(r.querySelector('.line-qty').value)>0&&r.querySelector('.line-price').value!=='').length;
+ let p=$('#orderTotalPreview');if(p)p.textContent=`${lines.length} SKU row(s) · ${completed} complete · Estimated order value: ${total.toLocaleString(undefined,{maximumFractionDigits:2})} ${currency}`;
+}
+async function saveOrderComposer(){
+ let name=$('#newOrderName').value.trim(),supplier=$('#newOrderSupplier').value,currency=$('#newOrderCurrency').value,status=$('#newOrderStatus').value;
+ let lines=[...document.querySelectorAll('.order-line')].map(r=>({sku:r.querySelector('.line-sku').value.trim(),qty:Number(r.querySelector('.line-qty').value),price:Number(r.querySelector('.line-price').value)})).filter(x=>x.sku||x.qty||x.price);
+ if(!name||!supplier){alert('Enter a new order name and choose a supplier.');return}
+ if(!lines.length){alert('Add at least one SKU line.');return}
+ let catalog=new Map(rows('SKU_DB').map(r=>[String(r['SKU Code (auto: Brand Size Pattern)']||'').trim().toLowerCase(),r]));
+ for(let i=0;i<lines.length;i++){
+  let l=lines[i];
+  if(!catalog.has(l.sku.toLowerCase())){alert(`Line ${i+1}: SKU not found in SKU database: ${l.sku}`);return}
+  if(!Number.isInteger(l.qty)||l.qty<=0||!Number.isFinite(l.price)||l.price<0){alert(`Line ${i+1}: enter a whole-number quantity above zero and a valid unit price.`);return}
+ }
+ let created=[],idBase=Date.now()*1000;
+ for(let lineNo=0;lineNo<lines.length;lineNo++){
+  let l=lines[lineNo],sku=catalog.get(l.sku.toLowerCase()),id=idBase+lineNo;
+  let obj={'Order':name,'Supplier':supplier,'SKU (dropdown)':sku['SKU Code (auto: Brand Size Pattern)'],'Order QTY':l.qty,'Unit Price':l.price,'Currency':currency,'Received QTY':0,'Ready stock':0,'Backorder QTY':l.qty,'Cancelled QTY':0,'Goods Type':sku['Goods Type']||'','Brand':sku.Brand||'','Size':sku.Size||'','ORDER SKU':sku['SKU Code (auto: Brand Size Pattern)']+'   |'+id,'Status':status,'Total Order Amount':l.qty*l.price,'Total Received Amount':0,'Backorder Amount':l.qty*l.price,'Backorder SKU':l.qty>0?sku['SKU Code (auto: Brand Size Pattern)']+'   |'+id:'','Order Number Unique':id};
+  created.push(obj);
+ }
+ let sheet=data.Orders,idxs=cloudIndexes.Orders??(cloudIndexes.Orders=[]);
+ for(let obj of created){sheet.rows.push(obj);let rowIndex=Number(obj['Order Number Unique']);idxs.push(rowIndex);await saveRowToCloud('Orders',rowIndex,obj)}
+ closeModal();page='Orders';searchTerm=name;pageNum=0;render();
+ alert(`Created order “${name}” with ${created.length} SKU line(s).`);
+}
+function editRecord(s,i){openForm(s,i)}
+function saveRecord(){let {s,index}=pending;if(s==='Orders'&&index===null&&pending.composer){saveOrderComposer().catch(e=>alert('Order save failed: '+e.message));return}let obj={};$('#modalBody').querySelectorAll('[name]').forEach(el=>{if(el.value!=='')obj[el.name]=el.type==='number'?Number(el.value):el.value});let a=rows(s);
+if(s==='Orders'&&obj['SKU (dropdown)']){let sku=rows('SKU_DB').find(r=>r['SKU Code (auto: Brand Size Pattern)']===obj['SKU (dropdown)']);if(sku){obj.Brand=sku.Brand;obj.Size=sku.Size;obj['Goods Type']=sku['Goods Type'];obj['ORDER SKU']=obj['SKU (dropdown)'];obj['Received QTY']=0;obj['Backorder QTY']=num(obj['Order QTY']);obj['Total Order Amount']=num(obj['Order QTY'])*num(obj['Unit Price'])}}
+if(s==='Receiving'&&obj['Order SKU']){let ord=rows('Orders').find(r=>r['ORDER SKU']===obj['Order SKU']);if(ord){obj.Order=ord.Order;obj['Product Type']=ord['Goods Type'];obj.Supplier=ord.Supplier;obj.Brand=ord.Brand;obj.Price=obj.Price??ord['Unit Price'];obj.Currency=obj.Currency??ord.Currency}obj.Num=Math.max(0,...a.map(r=>num(r.Num)))+1;obj['PI SKU']=obj['Order SKU']+'   |'+obj.Num;obj['Stock SKU']=obj['PI SKU'];obj.Stock=num(obj.Received);obj['Final Price']=obj['Final Price']??obj.Price;obj['Total Amount']=num(obj['Final Price'])*num(obj.Received)}
+if(s==='Loading'&&obj.SKU){let lot=rows('Receiving').find(r=>r['PI SKU']===obj.SKU);if(lot){let already=rows('Loading').filter(r=>r.SKU===obj.SKU).reduce((a,r)=>a+num(r['Loaded QTY']),0);let available=Math.max(0,num(lot.Received)-already);if(num(obj['Loaded QTY'])>available){alert('Loaded quantity exceeds available received stock ('+available+').');return}obj.PI=lot.PI;obj.Supplier=lot.Supplier;obj.Brand=lot.Brand;obj['Product Type']=lot['Product Type'];obj['Avilable QTY']=available;obj['Price']=lot['Final Price']||lot.Price;obj.Currency=lot.Currency;obj['Loaded amount']=num(obj['Loaded QTY'])*num(obj.Price)}}
+if(s==='Containers'&&obj.Container){obj['Loaded Amount']=rows('Loading').filter(r=>r['Container Number']===obj.Container||r['Truck/Container Number']===obj['Container Number']).reduce((a,r)=>a+num(r['Loaded amount']),0)}
+if(index===null){let cols=data[s].columns;if(s==='Orders'){obj['Order Number Unique']=Math.max(0,...a.map(r=>num(r['Order Number Unique'])))+1;obj['ORDER SKU']=(obj['SKU (dropdown)']||'')+'   |'+obj['Order Number Unique'];obj['Status']='Ordered';obj['Backorder QTY']=num(obj['Order QTY'])}if(s==='Receiving'&&!obj.Num)obj['Num']=Math.max(0,...a.map(r=>num(r.Num)))+1;if(s==='Containers')obj['Number']=Math.max(0,...a.map(r=>num(r.Number)))+1;if(s==='Payments')obj['Number']=Math.max(0,...a.map(r=>num(r.Number)))+1;if(s==='SKU_DB')obj['SKU Code (auto: Brand Size Pattern)']=[obj.Brand,obj.Size,obj['Pattern / Model']].filter(Boolean).join(' ');a.push(obj)}else a[index]={...a[index],...obj};
+let localPos=index===null?a.length-1:index;
+let rowIndex=index===null?(Date.now()*1000+Math.floor(Math.random()*1000)):(cloudIndexes[s]?.[localPos]??localPos);
+if(index===null)(cloudIndexes[s]??=[]).push(rowIndex);
+saveRowToCloud(s,rowIndex,a[localPos]).then(()=>{closeModal();render()}).catch(e=>{alert('Save failed: '+e.message);render()})}
+function closeModal(){$('#modal').classList.remove('show');pending=null}
+function downloadSheet(s){let cols=data[s].columns;let csv=[cols,...rows(s).map(r=>cols.map(c=>r[c]??''))].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=s.replace(/[^a-z0-9]/gi,'_')+'.csv';a.click();URL.revokeObjectURL(a.href)}
+function exportBackup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='largo-supply-chain-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href)}
+async function importBackup(file){let d=JSON.parse(await file.text());if(!d.Orders||!d.SKU_DB)throw Error('This backup does not look like a Largo workbook backup.');data=d;cloudIndexes={};for(const [s,o] of Object.entries(data))cloudIndexes[s]=(o.rows||[]).map((_,i)=>i);await uploadAllWorkbookData();render()}
+$('#nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(!b)return;page=b.dataset.page;searchTerm='';pageNum=0;render()});$('#saveModal').onclick=saveRecord;$('#cancelModal').onclick=closeModal;$('#backupBtn').onclick=exportBackup;$('#importBtn').onclick=()=>$('#fileInput').click();$('#fileInput').onchange=async e=>{try{await importBackup(e.target.files[0]);alert('Backup imported successfully.')}catch(err){alert('Import failed: '+err.message)}e.target.value=''};
+(function bootCloud(){let cfg=readConfig();if(cfg.url&&cfg.key){try{sb=window.supabase.createClient(cfg.url,cfg.key);sb.auth.getSession().then(({data:d,error})=>{if(error)throw error;if(d.session){currentUser=d.session.user;startCloud()}else showGate('Sign in to access the shared LARGO workbook.')}).catch(e=>showGate(e.message))}catch(e){showGate(e.message)}}else showGate('First connect this app to your Supabase project. The original Excel data is bundled and will be imported into an empty cloud database automatically.')})();
+</script></body></html>
